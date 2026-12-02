@@ -34,3 +34,35 @@
     sysctl_set: true
     state: present
   loop: "{{ common_sysctl | dict2items }}"
+
+
+- name: ติดตั้ง nginx
+  ansible.builtin.apt:
+    name: nginx
+    state: present
+ 
+- name: Config reverse proxy ของ Backoffice
+  ansible.builtin.template:
+    src: backoffice.conf.j2
+    dest: /etc/nginx/sites-available/backoffice.conf
+    mode: "0644"
+  notify: Nginx config changed
+ 
+- name: เปิดใช้ site backoffice
+  ansible.builtin.file:
+    src: /etc/nginx/sites-available/backoffice.conf
+    dest: /etc/nginx/sites-enabled/backoffice.conf
+    state: link
+  notify: Nginx config changed
+ 
+- name: ปิด default site
+  ansible.builtin.file:
+    path: /etc/nginx/sites-enabled/default
+    state: absent
+  notify: Nginx config changed
+ 
+- name: เปิด service
+  ansible.builtin.service:
+    name: nginx
+    state: started
+    enabled: true

@@ -7,4 +7,29 @@
 #     - uri ไปที่ http://127.0.0.1/healthz  (return_content, register, retries 5, delay 3,
 #       until status == 200, changed_when: false)
 #     - assert ว่าคำว่า 'db=ok' อยู่ใน content
-[]
+- name: Baseline ทุกเครื่อง
+  hosts: all
+  become: true
+  roles: [common]
+
+- name: Database tier
+  hosts: role_db
+  become: true
+  roles: [postgresql]
+
+- name: Web tier (Backoffice)
+  hosts: role_web
+  become: true
+  roles: [backoffice_app, nginx]
+  post_tasks:
+    - name: Health check
+      ansible.builtin.uri:
+        url: http://127.0.0.1/healthz
+        return_content: true
+      register: health
+      retries: 5
+      delay: 3
+      until: health.status == 200
+      changed_when: false
+    - ansible.builtin.assert:
+        that: "'db=ok' in health.content"
